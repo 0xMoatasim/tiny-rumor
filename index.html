@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TINY RUMOR</title>
+  </head>
+  <body>
+    <div id="game-root">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- 3D-to-2D Projected World Bubbles -->
+      <div id="world-bubbles" aria-hidden="true"></div>
+
+      <!-- Top Comic HUD -->
+      <header id="hud-top" class="hud-hidden">
+        <div class="hud-panel hud-level" id="hud-rumor-panel">
+          <div class="hud-kicker" id="hud-level-subtitle">Level 1 • Live Rumor Feed</div>
+          <div class="hud-title" id="hud-level-name">The Sunlit Square</div>
+          <div class="rumor-seed-pill" id="hud-rumor-pill">
+            <span class="seed-tag" id="hud-rumor-tier-tag">SEED</span>
+            <span id="hud-rumor-seed">"The fountain water turns hair green?"</span>
+          </div>
+        </div>
+
+        <div class="hud-panel hud-meters">
+          <div class="stat-box score-box">
+            <span class="stat-label">SCORE</span>
+            <div class="score-row">
+              <strong id="hud-score">0</strong>
+              <span class="offense-badge hidden" id="hud-offense" title="Unprovoked Offenses">OFFENSES: 1</span>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <span class="stat-label">INFECTED</span>
+            <span class="stat-value">
+              <strong id="hud-infected-count">0</strong>
+              <span class="stat-sub">/ <span id="hud-npc-total">20</span></span>
+            </span>
+            <span class="stat-target">Target: <strong id="hud-target-count">15</strong></span>
+          </div>
+
+          <div class="panic-box">
+            <div class="panic-header">
+              <span class="stat-label">TOWN PANIC</span>
+              <span class="panic-pct-row">
+                <span class="heat-pill" id="hud-heat-pill">HEAT 0%</span>
+                <strong id="hud-panic-pct">0%</strong>
+              </span>
+            </div>
+            <div class="panic-bar-track">
+              <div class="panic-bar-fill" id="hud-panic-fill"></div>
+            </div>
+          </div>
+
+          <div class="timer-box" id="hud-timer-box">
+            <span class="stat-label">TIME</span>
+            <strong id="hud-timer">75s</strong>
+          </div>
+
+          <button id="btn-mute" class="comic-icon-btn" type="button" title="Toggle Audio [M]">
+            🔊
+          </button>
+        </div>
+      </header>
+
+      <!-- Action Feedback Toast -->
+      <div id="action-toast" aria-live="polite"></div>
+
+      <!-- Bottom Compact Controls Bar -->
+      <footer id="hud-controls" class="hud-hidden">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Mouse</kbd> Look</span>
+        <span><kbd>Space</kbd> Hold to Fly / Glide</span>
+        <span><kbd>C</kbd> Dive / Land</span>
+        <span><kbd>F</kbd> Flap-Dash</span>
+        <span><kbd>Left Click</kbd> Peck</span>
+        <span><kbd>Right Click</kbd> Whisper / Coo</span>
+        <span><kbd>R</kbd> Restart</span>
+      </footer>
+
+      <button id="hud-esc-pill" class="hud-esc-pill hidden" type="button" title="Return to Main Menu [ESC]">
+        <kbd>ESC</kbd> Menu
+      </button>
+
+      <div id="finale-skip-pill" class="hidden">🎬 <kbd>Space</kbd> Skip Scene</div>
+
+      <!-- Ultra-Minimalist Modern Main Menu (isolated 3D studio stage behind) -->
+      <section id="overlay-menu" class="menu-overlay">
+        <button id="menu-btn-mute" class="menu-mute-circle" type="button" title="Toggle Sound">
+          🔊
+        </button>
+
+        <div class="menu-left-rail">
+          <div class="menu-title-lockup">
+            <h1 class="menu-logo" aria-label="TINY RUMOR">
+              <span class="menu-word">
+                <span class="logo-letter">T</span><span class="logo-letter">I</span><span class="logo-letter">N</span><span class="logo-letter">Y</span>
+              </span>
+              <span class="menu-word">
+                <span class="logo-letter">R</span><span class="logo-letter">U</span><span class="logo-letter">M</span><span class="logo-letter">O</span><span class="logo-letter" id="menu-gag-r">R</span>
+              </span>
+            </h1>
+            <p class="menu-micro-tag">SPECIAL DELIVERY.</p>
+          </div>
+
+          <div class="menu-actions" id="menu-primary-actions">
+            <button id="btn-play" class="menu-btn-primary" type="button">PLAY</button>
+            <button id="btn-resume" class="menu-btn-primary hidden" type="button">RESUME</button>
+            <button id="btn-menu-restart" class="menu-btn-secondary hidden" type="button">RESTART</button>
+            <button id="btn-new-game" class="menu-btn-secondary hidden" type="button">NEW GAME</button>
+          </div>
+
+          <nav class="menu-links" aria-label="Menu options">
+            <button id="btn-open-controls" class="menu-ghost-link" type="button">CONTROLS</button>
+            <button id="btn-open-chapters" class="menu-ghost-link" type="button">CHAPTERS</button>
+          </nav>
+        </div>
+
+        <!-- Closed-by-default Minimal Glass Modals -->
+        <div id="modal-backdrop" class="menu-modal-backdrop hidden">
+          <div id="modal-controls" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-controls-title">
+            <div class="modal-head">
+              <h2 id="modal-controls-title">Controls</h2>
+              <button type="button" class="modal-close" data-close-modal="true" aria-label="Close">×</button>
+            </div>
+            <div class="modal-controls-list">
+              <div class="modal-ctrl-row"><kbd>Mouse</kbd><span>Look &amp; Aim</span></div>
+              <div class="modal-ctrl-row"><kbd>WASD</kbd><span>Move &amp; Steer</span></div>
+              <div class="modal-ctrl-row"><kbd>Space</kbd><span>Tap Hop / Hold Fly &amp; Glide</span></div>
+              <div class="modal-ctrl-row"><kbd>C</kbd><span>Dive / Land</span></div>
+              <div class="modal-ctrl-row"><kbd>F</kbd><span>Flap-Dash Boost</span></div>
+              <div class="modal-ctrl-row"><kbd>Left Click</kbd><span>Peck / Defend</span></div>
+              <div class="modal-ctrl-row"><kbd>Right Click</kbd><span>Whisper / Coo</span></div>
+              <div class="modal-ctrl-row"><kbd>Q / E</kbd><span>Orbit Camera</span></div>
+              <div class="modal-ctrl-row"><kbd>R</kbd><span>Quick Restart</span></div>
+              <div class="modal-ctrl-row"><kbd>ESC</kbd><span>Main Menu</span></div>
+            </div>
+          </div>
+
+          <div id="modal-chapters" class="menu-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-chapters-title">
+            <div class="modal-head">
+              <h2 id="modal-chapters-title">Chapters</h2>
+              <button type="button" class="modal-close" data-close-modal="true" aria-label="Close">×</button>
+            </div>
+            <div class="chapters-stack" id="title-level-select">
+              <button type="button" class="chapter-row active" data-level="0">
+                <span class="chapter-num">01</span>
+                <span class="chapter-name">The Sunlit Square</span>
+                <em class="lvl-grade-badge" id="title-grade-0"></em>
+              </button>
+              <button type="button" class="chapter-row" data-level="1">
+                <span class="chapter-num">02</span>
+                <span class="chapter-name">The Capitol Rally &amp; Wedding</span>
+                <em class="lvl-grade-badge" id="title-grade-1"></em>
+              </button>
+              <button type="button" class="chapter-row" data-level="2">
+                <span class="chapter-num">03</span>
+                <span class="chapter-name">Skyline Airport Concourse</span>
+                <em class="lvl-grade-badge" id="title-grade-2"></em>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory / Timeout Overlay -->
+      <section id="overlay-end" class="overlay-screen hidden">
+        <div class="comic-card end-card">
+          <div class="campaign-complete-banner hidden" id="end-campaign-badge">
+            👑 CAMPAIGN COMPLETE — SUPREME PIGEON!
+          </div>
+          <div class="end-kicker" id="end-kicker">TOWN SQUARE IN TOTAL CHAOS!</div>
+          <h2 class="end-heading" id="end-heading">VICTORY!</h2>
+
+          <div class="end-hero-row">
+            <div class="rank-wrap" id="end-rank-wrap">
+              <div class="rank-badge" id="end-rank">S</div>
+              <div class="rank-title" id="end-rank-title">Mastermind Pigeon</div>
+              <div class="rank-tip" id="end-rank-tip">Flawless mischief — zero bullying!</div>
+              <div class="best-pill hidden" id="end-best-pill">BEST: 2,200 (S)</div>
+            </div>
+
+            <div class="score-receipt">
+              <div class="receipt-row">
+                <span id="receipt-citizens-label">Townsfolk Panicked (0 × 100)</span>
+                <strong id="receipt-citizens-val">+0</strong>
+              </div>
+              <div class="receipt-row">
+                <span>Chaos &amp; Story Bonuses</span>
+                <strong id="receipt-chaos-val">+0</strong>
+              </div>
+              <div class="receipt-row">
+                <span id="receipt-speed-label">Speed Bonus (0s left × 10)</span>
+                <strong id="receipt-speed-val">+0</strong>
+              </div>
+              <div class="receipt-row" id="receipt-clean-row">
+                <span id="receipt-clean-label">Clean Run Bonus</span>
+                <strong id="receipt-clean-val">+200</strong>
+              </div>
+              <div class="receipt-divider"></div>
+              <div class="receipt-row receipt-final">
+                <span>Final Score <small id="receipt-par">(Target for S: 2,200)</small></span>
+                <strong id="receipt-final">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <p class="end-summary" id="end-summary"></p>
+
+          <div class="end-stats-grid end-stats-3">
+            <div class="end-stat">
+              <span>INFECTED</span>
+              <strong id="end-infected">15 / 20</strong>
+            </div>
+            <div class="end-stat">
+              <span>CLEAR TIME</span>
+              <strong id="end-time">32.4s</strong>
+            </div>
+            <div class="end-stat">
+              <span>TOWN PANIC</span>
+              <strong id="end-panic">84%</strong>
+            </div>
+          </div>
+
+          <div class="end-actions-row">
+            <button id="btn-restart" class="comic-cta" type="button">PLAY AGAIN [R]</button>
+            <button id="btn-next-level" class="comic-cta cta-next hidden" type="button">NEXT LEVEL →</button>
+            <button id="btn-end-menu" class="comic-cta cta-menu" type="button">MAIN MENU</button>
+          </div>
+
+          <div class="level-select-row end-level-select" id="end-level-select">
+            <button type="button" class="level-pill active" data-level="0">
+              <span>1: Sunlit Square</span>
+              <em class="lvl-grade-badge" id="end-grade-0"></em>
+            </button>
+            <button type="button" class="level-pill" data-level="1">
+              <span>2: Capitol Rally &amp; Wedding</span>
+              <em class="lvl-grade-badge" id="end-grade-1"></em>
+            </button>
+            <button type="button" class="level-pill" data-level="2">
+              <span>3: Skyline Airport</span>
+              <em class="lvl-grade-badge" id="end-grade-2"></em>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
